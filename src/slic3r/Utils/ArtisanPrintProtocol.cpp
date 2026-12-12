@@ -387,7 +387,9 @@ HttpError parse_http_error(HttpPhase phase, int http_status, const std::string &
     auto contains = [&lower](const char *needle) { return lower.find(needle) != std::string::npos; };
 
     if (http_status == 409) {
-        if (contains("leveling active") || contains("leveling"))
+        if (contains("material mismatch"))
+            err.code = HttpErrorCode::MaterialMismatch;
+        else if (contains("leveling active") || contains("leveling"))
             err.code = HttpErrorCode::LevelingActive;
         else if (contains("invalid plate"))
             err.code = HttpErrorCode::InvalidPlate;

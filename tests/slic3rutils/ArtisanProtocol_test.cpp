@@ -120,6 +120,14 @@ TEST_CASE("Artisan preprint leveling is an explicit screen status", "[ArtisanPro
     REQUIRE(!c.idle());
 }
 
+TEST_CASE("Artisan material mismatch is not reported as device busy", "[ArtisanProtocol]")
+{
+    const HttpError err = parse_http_error(HttpPhase::Start, 409,
+        "Cannot start print (material mismatch T1(job=PLA,profile=TPU))");
+    REQUIRE(err.code == HttpErrorCode::MaterialMismatch);
+    REQUIRE(err.code != HttpErrorCode::Busy);
+}
+
 TEST_CASE("Artisan start payload is 1-based and includes leveling", "[ArtisanProtocol]")
 {
     nlohmann::json j = build_start_payload("x.gcode.3mf", 2, true);

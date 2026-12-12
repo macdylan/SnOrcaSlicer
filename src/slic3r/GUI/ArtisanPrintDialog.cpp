@@ -2184,6 +2184,8 @@ wxString ArtisanPrintDialog::error_text(const Artisan::HttpError &err) const
     case Artisan::HttpErrorCode::Auth: return _L("Incorrect API key, or it was reset on the screen. Edit the device key.");
     case Artisan::HttpErrorCode::RemoteOff: return _L("Remote connection is disabled on the screen.");
     case Artisan::HttpErrorCode::EmergencyStop: return _L("The device is in E-stop. Release it first.");
+    case Artisan::HttpErrorCode::MaterialMismatch:
+        return err.reason.empty() ? _L("Material mismatch on the device. Check the loaded spools.") : utf8(err.reason);
     case Artisan::HttpErrorCode::Busy: return _L("Device busy: upload only. Wait for the job to finish.");
     case Artisan::HttpErrorCode::NotHomed: return _L("The device is not homed; it will home and start automatically. Try again later.");
     case Artisan::HttpErrorCode::LevelingActive: return _L("The device is leveling. Wait for it to finish.");

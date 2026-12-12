@@ -110,6 +110,7 @@ enum class HttpErrorCode {
     Auth,
     RemoteOff,
     EmergencyStop,
+    MaterialMismatch,
     Busy,
     NotHomed,
     LevelingActive,
