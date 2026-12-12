@@ -1,4 +1,4 @@
 [submodule "submodules/Profiles"]
 	path = submodules/Profiles
-	url = https://github.com/Snapmaker/snapmaker-profiles.git
+	url = ssh://git@github.com/macdylan/snapmaker-profiles.git
 	branch = main
