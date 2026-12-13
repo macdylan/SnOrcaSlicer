@@ -3,6 +3,29 @@
 set -e
 set -o pipefail
 
+get_app_executable() {
+    local app_bundle="$1"
+    local executable=""
+
+    if [ -f "$app_bundle/Contents/Info.plist" ] && command -v /usr/libexec/PlistBuddy >/dev/null 2>&1; then
+        executable=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$app_bundle/Contents/Info.plist" 2>/dev/null || true)
+    fi
+
+    if [ -n "$executable" ] && [ -f "$app_bundle/Contents/MacOS/$executable" ]; then
+        printf '%s\n' "$executable"
+        return
+    fi
+
+    if [ -f "$app_bundle/Contents/MacOS/Snapmaker Orca" ]; then
+        printf '%s\n' "Snapmaker Orca"
+    elif [ -f "$app_bundle/Contents/MacOS/Snapmaker_Orca" ]; then
+        printf '%s\n' "Snapmaker_Orca"
+    else
+        echo "Error: cannot determine main executable in $app_bundle" >&2
+        exit 1
+    fi
+}
+
 # --clean VALUE is optional. No flag and no CLEAN_BUILD env: do not clean.
 # -c remains the CMake configuration and is unrelated.
 NEW_ARGS=()
@@ -458,7 +481,8 @@ function build_slicer() {
         LIBSENTRY="${DEPS}/usr/local/lib/libsentry.dylib"
         APP_MACOS_DIR='./Snapmaker Orca.app/Contents/MacOS'
         APP_FRAMEWORKS_DIR='./Snapmaker Orca.app/Contents/Frameworks'
-        EXECUTABLE="${APP_MACOS_DIR}/Snapmaker_Orca"
+        EXECUTABLE_NAME=$(get_app_executable "./Snapmaker Orca.app")
+        EXECUTABLE="${APP_MACOS_DIR}/${EXECUTABLE_NAME}"
 
         if [ -f "${CRASHPAD_HANDLER}" ]; then
             echo "Copying crashpad_handler to app bundle..."
@@ -503,9 +527,9 @@ function build_slicer() {
         mkdir -p "${DSYM_DIR}"
 
         # Generate dSYM for main app
-        if [ -f "${APP_MACOS_DIR}/Snapmaker_Orca" ]; then
+        if [ -f "${EXECUTABLE}" ]; then
             echo "Generating dSYM for Snapmaker_Orca..."
-            dsymutil "${APP_MACOS_DIR}/Snapmaker_Orca" -o "${DSYM_DIR}/Snapmaker_Orca.dSYM" 2>/dev/null || echo "Warning: Failed to generate dSYM for Snapmaker_Orca (no debug symbols?)"
+            dsymutil "${EXECUTABLE}" -o "${DSYM_DIR}/Snapmaker_Orca.dSYM" 2>/dev/null || echo "Warning: Failed to generate dSYM for Snapmaker_Orca (no debug symbols?)"
         fi
 
         # Generate dSYM for crashpad_handler if it exists
@@ -544,15 +568,26 @@ function build_universal() {
     mkdir -p "$PROJECT_BUILD_DIR/Snapmaker_Orca"
     UNIVERSAL_APP="$PROJECT_BUILD_DIR/Snapmaker_Orca/Snapmaker Orca.app"
     rm -rf "$UNIVERSAL_APP"
-    cp -R "$ORCA_ROOT/gitlab_build/arm64/Snapmaker_Orca/Snapmaker Orca.app" "$UNIVERSAL_APP"
+    ARM_APP="$ORCA_ROOT/gitlab_build/arm64/Snapmaker_Orca/Snapmaker Orca.app"
+    X86_APP="$ORCA_ROOT/gitlab_build/x86_64/Snapmaker_Orca/Snapmaker Orca.app"
+    cp -R "$ARM_APP" "$UNIVERSAL_APP"
 
-    # Get the binary path inside the .app bundle
-    BINARY_PATH="Contents/MacOS/Snapmaker_Orca"
+    EXECUTABLE_NAME=$(get_app_executable "$ARM_APP")
+    X86_EXECUTABLE_NAME=$(get_app_executable "$X86_APP")
+    if [ "$EXECUTABLE_NAME" != "$X86_EXECUTABLE_NAME" ]; then
+        echo "Error: main executable names differ between architectures: '$ARM_APP' has '$EXECUTABLE_NAME', '$X86_APP' has '$X86_EXECUTABLE_NAME'" >&2
+        exit 1
+    fi
+    BINARY_PATH="Contents/MacOS/$EXECUTABLE_NAME"
+    if [ ! -f "$ARM_APP/$BINARY_PATH" ] || [ ! -f "$X86_APP/$BINARY_PATH" ]; then
+        echo "Error: cannot find main executable '$EXECUTABLE_NAME' in both architecture app bundles" >&2
+        exit 1
+    fi
 
     # Create universal binary using lipo
     lipo -create \
-        "$ORCA_ROOT/gitlab_build/x86_64/Snapmaker_Orca/Snapmaker Orca.app/$BINARY_PATH" \
-        "$ORCA_ROOT/gitlab_build/arm64/Snapmaker_Orca/Snapmaker Orca.app/$BINARY_PATH" \
+        "$X86_APP/$BINARY_PATH" \
+        "$ARM_APP/$BINARY_PATH" \
         -output "$UNIVERSAL_APP/$BINARY_PATH"
 
     echo "Universal binary created at $UNIVERSAL_APP"
