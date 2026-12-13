@@ -2118,6 +2118,30 @@ void ArtisanPrintDialog::start_transfer(bool upload_only)
                                            << (attempt + 1) << "/3 in 1000 ms";
                 std::this_thread::sleep_for(std::chrono::milliseconds(1000));
             }
+            // Some screen builds accept the start and only then answer 409, or
+            // the response is lost (timeout/network) after the firmware already
+            // started. Before surfacing a failure, give the status channel a
+            // short window to prove that the task is running.
+            const bool ambiguous_start_error =
+                err.code == Artisan::HttpErrorCode::Busy ||
+                err.code == Artisan::HttpErrorCode::LevelingActive ||
+                err.code == Artisan::HttpErrorCode::Timeout ||
+                err.code == Artisan::HttpErrorCode::Network ||
+                err.code == Artisan::HttpErrorCode::Server;
+            if (!err.ok() && before_idle && ambiguous_start_error) {
+                for (int attempt = 0; attempt < 5; ++attempt) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+                    Artisan::Status confirmed;
+                    if (PrintClient::fetch_status(dev, confirmed).ok() && confirmed.busy()) {
+                        BOOST_LOG_TRIVIAL(warning) << "Artisan print/start: " << static_cast<int>(err.code)
+                                                   << " but status confirms file=" << confirmed.filename
+                                                   << " state=" << confirmed.state << ", treating as accepted";
+                        err = Artisan::HttpError{};
+                        result = "ok";
+                        break;
+                    }
+                }
+            }
             if (!err.ok() && applied_map >= 0)
                 PrintClient::set_extruder_map(dev, applied_map);
             if (err.ok()) {

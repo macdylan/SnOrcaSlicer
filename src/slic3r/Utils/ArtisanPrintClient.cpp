@@ -14,6 +14,7 @@
 
 #include "Http.hpp"
 #include "libslic3r/AppConfig.hpp"
+#include "libslic3r/Utils.hpp"
 
 namespace Slic3r {
 namespace Artisan {
@@ -249,12 +250,16 @@ HttpError PrintClient::upload(const Device &device,
 {
     stored_name = upload_name;
     try {
+        std::string md5;
+        if (!bbl_calc_md5(local_path, md5))
+            return HttpError{HttpErrorCode::InvalidFile, 0, "cannot compute local md5", {}};
         auto http = Http::post(url(device, "server/files/upload"));
         http.header("X-Api-Key", device.api_key)
             .timeout_connect(5)
             .timeout_max(1800)
             .form_add("print", "false")
             .form_add("path", "")
+            .form_add("md5", md5)
             .form_add_file("file", local_path, upload_name)
             .on_progress([&progress, cancel](Http::Progress p, bool &c) {
                 if (cancel != nullptr && cancel->load())
@@ -264,7 +269,7 @@ HttpError PrintClient::upload(const Device &device,
             });
         Response r = perform(std::move(http));
         BOOST_LOG_TRIVIAL(warning) << "Artisan upload HTTP " << r.status
-                                << " file=" << upload_name << " body=" << r.body;
+                                << " file=" << upload_name << " md5=" << md5 << " body=" << r.body;
         HttpError err = to_error(HttpPhase::Upload, r);
         if (!err.ok())
             return err;
