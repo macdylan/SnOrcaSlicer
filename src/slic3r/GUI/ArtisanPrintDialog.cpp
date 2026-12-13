@@ -2086,22 +2086,21 @@ void ArtisanPrintDialog::start_transfer(bool upload_only)
         if (err.ok() && !upload_only) {
             std::string result;
             bool leveling_accepted = false;
-            err = PrintClient::start(dev, stored, plate_api, leveling, result, stored, leveling_accepted);
-            // The screen can accept the start and still answer 409 busy when the
-            // task began just before its busy gate was refreshed (or when upload
-            // itself already transitioned to printing). If the running file is
-            // the one we just uploaded, this is a success, not a failed send.
-            if (err.code == Artisan::HttpErrorCode::Busy) {
+            // A fresh upload can leave the screen's ScreenTaskRegistry busy for
+            // a short window while it indexes/parses the file. print/start then
+            // returns 409 "busy (screen task running)" although print_stats is
+            // still standby. Retry only when the device was idle before upload.
+            for (int attempt = 0; attempt < 3; ++attempt) {
+                err = PrintClient::start(dev, stored, plate_api, leveling, result, stored, leveling_accepted);
+                if (err.code != Artisan::HttpErrorCode::Busy)
+                    break;
+
                 Artisan::Status running;
                 if (PrintClient::fetch_status(dev, running).ok()) {
                     const bool same_file = !running.filename.empty() &&
                         (running.filename == stored ||
                          (running.filename.size() > stored.size() &&
                           running.filename.compare(running.filename.size() - stored.size(), stored.size(), stored) == 0));
-                    // The screen renames the uploaded .gcode.3mf to plate_N.gcode
-                    // when it starts; filename equality alone is not enough. If
-                    // the device was idle immediately before the upload and is
-                    // now printing/paused, this start was accepted despite 409.
                     const bool started_from_idle = before_idle && running.busy();
                     if (same_file || started_from_idle) {
                         BOOST_LOG_TRIVIAL(warning) << "Artisan print/start: busy but task is already running file="
@@ -2109,8 +2108,15 @@ void ArtisanPrintDialog::start_transfer(bool upload_only)
                                                    << ", before_idle=" << before_idle << ", treating as accepted";
                         err = Artisan::HttpError{};
                         result = "ok";
+                        break;
                     }
                 }
+
+                if (!before_idle || attempt == 2)
+                    break;
+                BOOST_LOG_TRIVIAL(warning) << "Artisan print/start: screen busy after upload, retry "
+                                           << (attempt + 1) << "/3 in 1000 ms";
+                std::this_thread::sleep_for(std::chrono::milliseconds(1000));
             }
             if (!err.ok() && applied_map >= 0)
                 PrintClient::set_extruder_map(dev, applied_map);
