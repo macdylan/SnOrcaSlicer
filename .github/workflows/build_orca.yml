@@ -21,7 +21,7 @@ on:
 jobs:
   build_orca:
     name: Build Snapmaker_Orca
-    runs-on: ${{ inputs.os }}
+    runs-on: ${{ inputs.os == 'macos-15' && fromJSON('["self-hosted", "macOS", "ARM64"]') || inputs.os }}
     outputs:
       release: ${{ steps.set_release.outputs.release || steps.set_release_win.outputs.release }}
     env:
