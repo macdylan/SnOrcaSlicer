@@ -22,6 +22,13 @@ jobs:
       cache-path: ${{ steps.set_outputs.outputs.cache-path }}
       valid-cache: ${{ steps.cache_deps.outputs.cache-hit }}
     steps:
+      - name: Clear stale GitHub auth headers
+        if: inputs.os == 'macos-15'
+        shell: bash
+        run: |
+          git config --global --unset-all 'http.https://github.com/.extraheader' || true
+          git config --global --unset-all 'http.extraheader' || true
+
       - name: Checkout
         uses: actions/checkout@v5
         with:
@@ -33,7 +40,7 @@ jobs:
         env:
           # todo: this is mad! refactor other build scripts to use same name
           dep-folder-name: ${{ inputs.os == 'windows-2022' && '/OrcaSlicer_dep' || inputs.os == 'macos-15' && '' || inputs.os != 'macos-15' && '/destdir' || '' }}
-          output-cmd: ${{ inputs.os == 'windows-2022' && '$env:GITHUB_OUTPUT' || '"$GITHUB_OUTPUT"'}}
+          output-cmd: ${{ inputs.os == 'windows-2022' && '$env:GITHUB_OUTPUT' || '"$GITHUB_OUTPUT"' }}
         run: |
           echo cache-key=${{ inputs.os }}-cache-orcaslicer_deps-build-${{ hashFiles('deps/**') }} >> ${{ env.output-cmd }}
           echo cache-path=${{ github.workspace }}/deps/build${{ env.dep-folder-name }} >> ${{ env.output-cmd }}
