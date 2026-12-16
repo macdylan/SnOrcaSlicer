@@ -21,7 +21,7 @@ on:
 jobs:
   build_orca:
     name: Build Snapmaker_Orca
-    runs-on: ${{ inputs.os }}
+    runs-on: ${{ inputs.os == 'macos-15' && fromJSON('["self-hosted", "macOS", "ARM64"]') || inputs.os }}
     outputs:
       release: ${{ steps.set_release.outputs.release || steps.set_release_win.outputs.release }}
     env:
@@ -157,7 +157,19 @@ jobs:
           ROOT="${GITHUB_WORKSPACE}"
           BUNDLE_ROOT="${ROOT}/build/universal/Snapmaker_Orca"
           APP="${BUNDLE_ROOT}/Snapmaker Orca.app"
-          EXEC="${APP}/Contents/MacOS/Snapmaker_Orca"
+          EXECUTABLE_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Contents/Info.plist" 2>/dev/null || true)
+          if [ -z "$EXECUTABLE_NAME" ]; then
+            if [ -f "$APP/Contents/MacOS/Snapmaker Orca" ]; then
+              EXECUTABLE_NAME="Snapmaker Orca"
+            elif [ -f "$APP/Contents/MacOS/Snapmaker_Orca" ]; then
+              EXECUTABLE_NAME="Snapmaker_Orca"
+            fi
+          fi
+          if [ -z "$EXECUTABLE_NAME" ]; then
+            echo "error: could not determine the universal app executable"
+            exit 1
+          fi
+          EXEC="${APP}/Contents/MacOS/${EXECUTABLE_NAME}"
 
           if [ ! -f "$EXEC" ]; then
             echo "error: universal executable missing: ${EXEC}"

@@ -23,7 +23,7 @@ on:
 jobs:
   upload_symbols:
     name: Upload Debug Symbols to Sentry
-    runs-on: ${{ inputs.os }}
+    runs-on: ${{ inputs.os == 'macos-15' && fromJSON('["self-hosted", "macOS", "ARM64"]') || inputs.os }}
     steps:
       # ==================== Windows ====================
       - name: "[Windows] Install sentry-cli via choco"
