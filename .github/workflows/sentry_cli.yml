@@ -23,7 +23,8 @@ on:
 jobs:
   upload_symbols:
     name: Upload Debug Symbols to Sentry
-    runs-on: ${{ inputs.os }}
+    # Upload is platform-independent; use Linux for macOS symbols to free the macOS runner.
+    runs-on: ${{ inputs.os == 'macos-15' && 'ubuntu-24.04' || inputs.os }}
     steps:
       # ==================== Windows ====================
       - name: "[Windows] Install sentry-cli via choco"
