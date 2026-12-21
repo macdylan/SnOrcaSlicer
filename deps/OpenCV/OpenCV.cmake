@@ -9,7 +9,9 @@ if (IN_GIT_REPO)
 endif ()
 
 Snapmaker_Orca_add_cmake_project(OpenCV
-    URL https://github.com/opencv/opencv/archive/refs/tags/4.6.0.tar.gz
+    URL
+        https://github.com/opencv/opencv/archive/refs/tags/4.6.0.tar.gz
+        https://ftp2.osuosl.org/pub/blfs/conglomeration/opencv/opencv-4.6.0.tar.gz
     URL_HASH SHA256=1ec1cba65f9f20fe5a41fda1586e01c70ea0c9a6d7b67c9e13edf0cfe2239277
     PATCH_COMMAND git apply ${OpenCV_DIRECTORY_FLAG} --verbose --ignore-space-change --whitespace=fix ${CMAKE_CURRENT_LIST_DIR}/0001-vs2022.patch  ${CMAKE_CURRENT_LIST_DIR}/0002-clang19-macos.patch
     CMAKE_ARGS
@@ -75,4 +77,3 @@ Snapmaker_Orca_add_cmake_project(OpenCV
        -DWITH_WIN32UI=OFF
        -DHAVE_WIN32UI=FALSE
 )
-
