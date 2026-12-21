@@ -33,9 +33,11 @@ jobs:
           # - os: ubuntu-20.04
           - os: ubuntu-24.04
           - os: windows-2022
-          # macOS 15 Sequoia (Darwin 24.x). Do not use macos-latest; pin the image.
+          # Keep both hosted architecture pools; the macOS script builds and packages universal binaries.
           - os: macos-15
             arch: arm64
+          - os: macos-15-intel
+            arch: x86_64
     uses: ./.github/workflows/build_check_cache.yml
     with:
       os: ${{ matrix.os }}

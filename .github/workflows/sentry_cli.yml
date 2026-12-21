@@ -24,7 +24,7 @@ jobs:
   upload_symbols:
     name: Upload Debug Symbols to Sentry
     # Upload is platform-independent; use Linux for macOS symbols to free the macOS runner.
-    runs-on: ${{ inputs.os == 'macos-15' && 'ubuntu-24.04' || inputs.os }}
+    runs-on: ${{ startsWith(inputs.os, 'macos-') && 'ubuntu-24.04' || inputs.os }}
     steps:
       # ==================== Windows ====================
       - name: "[Windows] Install sentry-cli via choco"
@@ -92,7 +92,7 @@ jobs:
 
       # ==================== macOS ====================
       - name: "[macOS] Install sentry-cli"
-        if: inputs.os == 'macos-15'
+        if: startsWith(inputs.os, 'macos-')
         run: |
           # Try multiple installation methods for reliability
           # Method 1: Official install script (most reliable)
@@ -125,14 +125,14 @@ jobs:
           fi
 
       - name: "[macOS] Download dSYM artifact"
-        if: inputs.os == 'macos-15'
+        if: startsWith(inputs.os, 'macos-')
         uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.dsym-artifact-name }}
           path: ./symbols
 
       - name: "[macOS] Upload dSYM to Sentry (sentry-cli)"
-        if: inputs.os == 'macos-15'
+        if: startsWith(inputs.os, 'macos-')
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_LOG_LEVEL: debug

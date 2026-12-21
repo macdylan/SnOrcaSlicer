@@ -39,7 +39,7 @@ jobs:
           output-cmd: ${{ inputs.os == 'windows-2022' && '$env:GITHUB_OUTPUT' || '"$GITHUB_OUTPUT"' }}
         run: |
           echo cache-key=${{ inputs.os }}-cache-orcaslicer_deps-build-${{ hashFiles('deps/**') }} >> ${{ env.output-cmd }}
-          echo cache-path=${{ startsWith(inputs.os, 'macos-') && format('/Users/runner/work/{0}/{0}/deps/build', github.event.repository.name) || format('{0}/deps/build{1}', github.workspace, inputs.os == 'windows-2022' && '/OrcaSlicer_dep' || inputs.os == 'macos-15' && '' || '/destdir') }} >> ${{ env.output-cmd }}
+          echo cache-path=${{ startsWith(inputs.os, 'macos-') && format('/Users/runner/work/{0}/{0}/deps/build', github.event.repository.name) || format('{0}/deps/build{1}', github.workspace, inputs.os == 'windows-2022' && '/OrcaSlicer_dep' || startsWith(inputs.os, 'macos-') && '' || '/destdir') }} >> ${{ env.output-cmd }}
       - name: load cache
         id: cache_deps
         uses: actions/cache@v6
