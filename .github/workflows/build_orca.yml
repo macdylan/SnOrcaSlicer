@@ -21,7 +21,7 @@ on:
 jobs:
   build_orca:
     name: Build Snapmaker_Orca
-    runs-on: ${{ inputs.os == 'macos-15' && fromJSON('["self-hosted", "macOS", "ARM64"]') || inputs.os }}
+    runs-on: ${{ inputs.os }}
     outputs:
       release: ${{ steps.set_release.outputs.release || steps.set_release_win.outputs.release }}
     env:
@@ -31,13 +31,13 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           lfs: 'true'
           submodules: recursive
 
       - name: load cached deps
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ inputs.cache-path }}
           key: ${{ inputs.cache-key }}
@@ -134,7 +134,7 @@ jobs:
         if: inputs.os == 'macos-15'
         working-directory: ${{ github.workspace }}
         run: |
-          ./build_release_macos.sh -s -n -x -a universal -t 10.15 -1
+          ./build_release_macos.sh -s -n -x -a universal -t 10.15 -j 3
 
       # xcrun stapler fetches the notarization ticket over HTTP/3 (UDP/443), which GitHub
       # macOS runners currently drop (actions/runner-images#14924). Blocking outbound
@@ -561,4 +561,3 @@ jobs:
           asset_name: Snapmaker_Orca_profile_validator_Linux${{ env.ubuntu-ver-str }}_nightly
           asset_content_type: application/octet-stream
           max_releases: 1
-

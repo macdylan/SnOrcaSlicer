@@ -26,7 +26,7 @@ get_app_executable() {
     fi
 }
 
-while getopts ":dpa:snt:xbc:1h" opt; do
+while getopts ":dpa:snt:xbc:1j:h" opt; do
   case "${opt}" in
     d )
         export BUILD_TARGET="deps"
@@ -60,6 +60,9 @@ while getopts ":dpa:snt:xbc:1h" opt; do
     1 )
         export CMAKE_BUILD_PARALLEL_LEVEL=1
         ;;
+    j )
+        export CMAKE_BUILD_PARALLEL_LEVEL="$OPTARG"
+        ;;
     h ) echo "Usage: ./build_release_macos.sh [-d]"
         echo "   -d: Build deps only"
         echo "   -a: Set ARCHITECTURE (arm64 or x86_64 or universal)"
@@ -70,6 +73,7 @@ while getopts ":dpa:snt:xbc:1h" opt; do
         echo "   -b: Build without reconfiguring CMake"
         echo "   -c: Set CMake build configuration, default is Release"
         echo "   -1: Use single job for building"
+        echo "   -j: Set the number of parallel build jobs (CMAKE_BUILD_PARALLEL_LEVEL)"
         exit 0
         ;;
     * )

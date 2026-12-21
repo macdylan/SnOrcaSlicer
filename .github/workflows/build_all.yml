@@ -2,7 +2,9 @@ name: Build all
 
 on:
   schedule:
-    - cron: '17 20 * * *' # everyday 4:17 (Beijing time, UTC+8)
+    # 02:15 UTC = 10:15 Beijing. Scheduled at the time of day when GitHub-hosted
+    # macOS runners are least busy, to avoid long queue times for the macOS build.
+    - cron: '15 2 * * *'
 
   workflow_dispatch:
     inputs:
@@ -39,6 +41,7 @@ jobs:
       os: ${{ matrix.os }}
       arch: ${{ matrix.arch }}
       build-deps-only: ${{ inputs.build-deps-only || false }}
+      force-build: ${{ inputs.force-build || false }}
     secrets: inherit
   flatpak:
     name: "Flatpak"
